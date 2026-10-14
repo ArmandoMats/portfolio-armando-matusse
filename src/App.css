@@ -74,6 +74,12 @@ body {
   color: #fff;
 }
 
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
 .minimal-toggle {
   display: none;
   background: none;
@@ -649,6 +655,10 @@ body {
 @media (max-width: 768px) {
   .minimal-nav {
     padding: 20px 24px;
+  }
+
+  .nav-actions {
+    gap: 12px;
   }
 
   .minimal-menu {
