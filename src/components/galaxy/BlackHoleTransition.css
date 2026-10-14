@@ -24,10 +24,12 @@
 
 /* Site wrapper during suction and expansion */
 .site-content-wrapper {
-  transform-origin: 50% 50vh;
-  will-change: transform, filter, opacity;
+  /* Default: normal document flow so GSAP ScrollTrigger pin: true works without containing block conflict */
 }
 
 .site-content-wrapper.is-warping {
+  transform-origin: 50% 50vh;
+  will-change: transform, filter, opacity;
   pointer-events: none;
 }
+

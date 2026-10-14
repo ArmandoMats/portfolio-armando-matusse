@@ -118,6 +118,7 @@ function App() {
     }
 
     const onResize = () => {
+      if (!isReady) setupCarousel();
       ScrollTrigger.refresh();
     };
     window.addEventListener('resize', onResize);
@@ -135,10 +136,15 @@ function App() {
 
   const handleScroll = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, id: string) => {
     e.preventDefault();
+    setMenuOpen(false);
     const element = document.getElementById(id);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-      setMenuOpen(false);
+      const pinSpacer = element.closest('.pin-spacer') as HTMLElement | null;
+      if (pinSpacer) {
+        pinSpacer.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        element.scrollIntoView({ behavior: 'smooth' });
+      }
     }
   };
 
