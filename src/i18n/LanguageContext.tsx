@@ -1,77 +1,34 @@
-import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
-import type { Language, Translations } from './types';
+import { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
+import type { Language } from './types';
 import { translations } from './translations';
-
-interface LanguageContextType {
-  language: Language;
-  setLanguage: (lang: Language) => void;
-  toggleLanguage: () => void;
-  t: Translations;
-  isWarping: boolean;
-  targetLanguage: Language | null;
-  triggerLanguageWarp: (targetLang: Language) => void;
-  completeSingularity: () => void;
-  completeWarp: () => void;
-}
+import { LanguageContext } from './useLanguage';
 
 const STORAGE_KEY = 'portfolio_language';
 
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
-
 function getInitialLanguage(): Language {
-  if (typeof window === 'undefined') return 'pt';
-
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === 'pt' || stored === 'en') {
-    return stored;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === 'pt' || stored === 'en') return stored;
+  } catch {
+    // Browser preferences still work when storage is unavailable.
   }
-
-  // Detect browser language
-  const browserLang = navigator.language?.toLowerCase() || '';
-  if (browserLang.startsWith('en')) {
-    return 'en';
-  }
-
-  return 'pt';
+  return navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'pt';
 }
 
-export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
-  const [isWarping, setIsWarping] = useState<boolean>(false);
-  const [targetLanguage, setTargetLanguage] = useState<Language | null>(null);
 
   const setLanguage = useCallback((lang: Language) => {
-    setLanguageState(lang);
+    if (lang === language) return;
     try {
       localStorage.setItem(STORAGE_KEY, lang);
     } catch {
-      // Ignore localStorage errors (e.g., private mode)
+      // Apply the selection without reloading if the browser blocks storage.
+      setLanguageState(lang);
+      return;
     }
-  }, []);
-
-  const triggerLanguageWarp = useCallback((targetLang: Language) => {
-    if (targetLang === language || isWarping) return;
-    setTargetLanguage(targetLang);
-    setIsWarping(true);
-  }, [language, isWarping]);
-
-  const toggleLanguage = useCallback(() => {
-    const nextLang = language === 'pt' ? 'en' : 'pt';
-    triggerLanguageWarp(nextLang);
-  }, [language, triggerLanguageWarp]);
-
-  const completeSingularity = useCallback(() => {
-    if (targetLanguage) {
-      setLanguage(targetLanguage);
-    }
-    // Return to initial screen as requested
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [targetLanguage, setLanguage]);
-
-  const completeWarp = useCallback(() => {
-    setIsWarping(false);
-    setTargetLanguage(null);
-  }, []);
+    window.location.reload();
+  }, [language]);
 
   useEffect(() => {
     // Update HTML lang attribute
@@ -91,27 +48,9 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [language]);
 
   const value = useMemo(
-    () => ({
-      language,
-      setLanguage,
-      toggleLanguage,
-      t: translations[language],
-      isWarping,
-      targetLanguage,
-      triggerLanguageWarp,
-      completeSingularity,
-      completeWarp,
-    }),
-    [language, setLanguage, toggleLanguage, isWarping, targetLanguage, triggerLanguageWarp, completeSingularity, completeWarp]
+    () => ({ language, setLanguage, t: translations[language] }),
+    [language, setLanguage],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
-};
-
-export function useLanguage(): LanguageContextType {
-  const context = useContext(LanguageContext);
-  if (!context) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
-  }
-  return context;
 }

@@ -1,8 +1,4 @@
 import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface Star {
   x: number;
@@ -29,7 +25,6 @@ function getStarCount() {
 export function GalaxyBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const starsRef = useRef<Star[]>([]);
-  const scrollProgressRef = useRef(0);
   const rafRef = useRef<number>(0);
   const runningRef = useRef(true);
 
@@ -80,16 +75,6 @@ export function GalaxyBackground() {
 
     initStars();
 
-    const trigger = ScrollTrigger.create({
-      trigger: document.body,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: 0.3,
-      onUpdate: (self) => {
-        scrollProgressRef.current = self.progress;
-      },
-    });
-
     const project = (star: Star) => {
       const scale = FOV / star.z;
       return {
@@ -108,9 +93,6 @@ export function GalaxyBackground() {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
       ctx.fillRect(0, 0, width, height);
 
-      const progress = scrollProgressRef.current;
-      const speed = BASE_SPEED + Math.pow(progress, 0.6) * 16;
-
       starsRef.current.forEach((star) => {
         // Guarda projeção anterior para desenhar rastro
         const prev = project(star);
@@ -118,7 +100,7 @@ export function GalaxyBackground() {
         star.prevY = prev.y;
 
         // Avança em Z (aproxima-se do observador)
-        star.z -= speed;
+        star.z -= BASE_SPEED;
 
         // Se passou do observador, reinicia no fundo
         if (star.z <= 10) {
@@ -182,7 +164,6 @@ export function GalaxyBackground() {
       cancelAnimationFrame(rafRef.current);
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', handleVisibility);
-      trigger.kill();
     };
   }, []);
 

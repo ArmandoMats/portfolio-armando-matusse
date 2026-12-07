@@ -26,7 +26,7 @@ export const translations: Record<Language, Translations> = {
       eyebrow: 'Experiência',
       title: 'Resumo',
       education: {
-        date: '2023 – 2026 (Previsão de conclusão)',
+        date: '2023 – 2026',
         title: 'Licenciatura em Engenharia Informática',
         institution: 'ISCTEM — 4.º Ano, 1.º Semestre',
       },
@@ -87,12 +87,6 @@ export const translations: Record<Language, Translations> = {
     footer: {
       rights: '© 2026 Armando Matusse. Todos os direitos reservados.',
     },
-    warp: {
-      singularity: 'SINGULARIDADE GRAVITACIONAL DETETADA',
-      warping: 'A DISTORCER ESPAÇO-TEMPO...',
-      destination: 'ENTRANDO NA DIMENSÃO: ENGLISH',
-      emerging: 'EXPANSÃO CÓSMICA CONCLUÍDA',
-    },
   },
 
   en: {
@@ -120,7 +114,7 @@ export const translations: Record<Language, Translations> = {
       eyebrow: 'Experience',
       title: 'Summary',
       education: {
-        date: '2023 – 2026 (Expected Graduation)',
+        date: '2023 – 2026',
         title: 'BSc in Computer Engineering',
         institution: 'ISCTEM — 4th Year, 1st Semester',
       },
@@ -180,12 +174,6 @@ export const translations: Record<Language, Translations> = {
     },
     footer: {
       rights: '© 2026 Armando Matusse. All rights reserved.',
-    },
-    warp: {
-      singularity: 'GRAVITATIONAL SINGULARITY DETECTED',
-      warping: 'WARPING SPACE-TIME FABRIC...',
-      destination: 'ENTERING DIMENSION: PORTUGUÊS',
-      emerging: 'COSMIC EXPANSION COMPLETE',
     },
   },
 };

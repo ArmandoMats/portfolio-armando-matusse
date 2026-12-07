@@ -1,12 +1,16 @@
-import { useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   Mail,
   Phone,
   Send,
 } from 'lucide-react';
 import { getProjects } from './data/projects';
-import { GalaxyBackground, SpaceSection, BlackHoleTransition } from './components/galaxy';
+import { useSmoothScroll } from './hooks/useSmoothScroll';
+import { useProjectMotion } from './hooks/useProjectMotion';
+import { GalaxyBackground, SpaceSection } from './components/galaxy';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
+import { ExperienceTimeline } from './components/ExperienceTimeline';
 import { useLanguage } from './i18n';
 import './App.css';
 import gsap from 'gsap';
@@ -15,175 +19,47 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 function App() {
-  const {
-    language,
-    t,
-    isWarping,
-    completeSingularity,
-    completeWarp,
-  } = useLanguage();
+  const { language, t } = useLanguage();
 
   const projects = useMemo(() => getProjects(language), [language]);
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeProject, setActiveProject] = useState(0);
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [projectsInView, setProjectsInView] = useState(false);
+  const portfolioRef = useRef<HTMLElement>(null);
+  const scrollTo = useSmoothScroll();
+  useProjectMotion(portfolioRef);
 
-  const handleSingularity = useCallback(() => {
-    setMenuOpen(false);
-    setActiveProject(0);
-    completeSingularity();
-  }, [completeSingularity]);
-
-  const handleWarpComplete = useCallback(() => {
-    completeWarp();
-    // Refresh ScrollTrigger to ensure proper pin and horizontal track calculations
-    requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
-    });
-  }, [completeWarp]);
-
-  // Carrossel horizontal de projetos — pin + scroll horizontal
   useLayoutEffect(() => {
-    const carousel = carouselRef.current;
-    const track = trackRef.current;
-    if (!carousel || !track) return;
+    const section = portfolioRef.current;
+    if (!section) return;
 
-    let tween: gsap.core.Tween | null = null;
-    let trigger: ScrollTrigger | null = null;
-    let isReady = false;
+    const trigger = ScrollTrigger.create({
+      trigger: section,
+      start: () => `top ${(document.querySelector('header')?.offsetHeight ?? 76) + 2}px`,
+      end: () => `bottom ${(document.querySelector('header')?.offsetHeight ?? 76) + 2}px`,
+      onToggle: (self) => setProjectsInView(self.isActive),
+    });
 
-    const getTotalScroll = () => track.scrollWidth - carousel.offsetWidth;
-
-    const setupCarousel = () => {
-      if (isReady) return;
-      const totalScroll = getTotalScroll();
-      if (totalScroll <= 0) return;
-
-      isReady = true;
-      gsap.set(track, { x: 0 });
-
-      tween = gsap.to(track, {
-        x: -totalScroll,
-        ease: 'none',
-      });
-
-      trigger = ScrollTrigger.create({
-        trigger: carousel,
-        start: 'top top',
-        end: () => `+=${getTotalScroll()}`,
-        pin: true,
-        pinSpacing: true,
-        scrub: 1,
-        animation: tween,
-        invalidateOnRefresh: true,
-        refreshPriority: 1,
-        onUpdate: (self) => {
-          const index = Math.min(
-            projects.length - 1,
-            Math.round(self.progress * (projects.length - 1))
-          );
-          setActiveProject(index);
-        },
-      });
-    };
-
-    const images = Array.from(carousel.querySelectorAll('img'));
-    const totalImages = images.length;
-    let loadedCount = 0;
-
-    const onImageReady = () => {
-      loadedCount += 1;
-      if (loadedCount >= totalImages) {
-        requestAnimationFrame(() => {
-          setupCarousel();
-          ScrollTrigger.refresh();
-        });
-      }
-    };
-
-    if (totalImages === 0) {
-      setupCarousel();
-    } else {
-      images.forEach((img) => {
-        if (img.complete) {
-          onImageReady();
-        } else {
-          img.addEventListener('load', onImageReady);
-          img.addEventListener('error', onImageReady);
-        }
-      });
-    }
-
-    const onResize = () => {
-      if (!isReady) setupCarousel();
-      ScrollTrigger.refresh();
-    };
-    window.addEventListener('resize', onResize);
-
-    return () => {
-      images.forEach((img) => {
-        img.removeEventListener('load', onImageReady);
-        img.removeEventListener('error', onImageReady);
-      });
-      window.removeEventListener('resize', onResize);
-      trigger?.kill();
-      tween?.kill();
-    };
-  }, [projects.length]);
+    return () => trigger.kill();
+  }, []);
 
   const handleScroll = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, id: string) => {
     e.preventDefault();
     setMenuOpen(false);
     const element = document.getElementById(id);
-    if (element) {
-      const pinSpacer = element.closest('.pin-spacer') as HTMLElement | null;
-      if (pinSpacer) {
-        pinSpacer.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        element.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
+    if (element) scrollTo(element);
   };
-
-  const handleMockPointerDown = (e: React.PointerEvent<HTMLAnchorElement>) => {
-    pointerStartRef.current = { x: e.clientX, y: e.clientY };
-  };
-
-  const handleMockClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const start = pointerStartRef.current;
-    if (!start) return;
-
-    const moved =
-      Math.abs(e.clientX - start.x) > 5 || Math.abs(e.clientY - start.y) > 5;
-
-    pointerStartRef.current = null;
-
-    if (moved) {
-      e.preventDefault();
-    }
-  };
-
-  const currentProject = projects[activeProject] || projects[0];
 
   return (
     <div className="portfolio-container">
       <GalaxyBackground />
 
-      <BlackHoleTransition
-        active={isWarping}
-        onSingularity={handleSingularity}
-        onComplete={handleWarpComplete}
-      />
-
-      <div className={`site-content-wrapper ${isWarping ? 'is-warping' : ''}`}>
+      <div className="site-content-wrapper">
         {/* Navegação minimalista */}
-        <header className="minimal-header">
+        <header className={`minimal-header ${projectsInView ? 'on-projects' : ''}`}>
           <nav className="minimal-nav">
             <a href="#inicio" className="nav-logo" onClick={(e) => handleScroll(e, 'inicio')}>
-              AM
+              Armando Matusse
             </a>
 
             <div className={`minimal-menu ${menuOpen ? 'active' : ''}`}>
@@ -212,7 +88,6 @@ function App() {
           {/* HERO */}
           <SpaceSection id="inicio" className="hero-space">
             <div className="center-stage">
-              <p className="eyebrow">{t.hero.eyebrow}</p>
               <h1 className="hero-name">{t.hero.name}</h1>
               <h2 className="hero-role">{t.hero.role}</h2>
               <p className="hero-description">
@@ -224,86 +99,68 @@ function App() {
           {/* RESUMO */}
           <SpaceSection id="resumo" className="resume-space">
             <div className="center-stage narrow">
-              <p className="eyebrow">{t.resume.eyebrow}</p>
               <h3 className="section-title">{t.resume.title}</h3>
 
-              <div className="timeline">
-                <div className="timeline-item">
-                  <span className="timeline-date">{t.resume.education.date}</span>
-                  <h4>{t.resume.education.title}</h4>
-                  <p>{t.resume.education.institution}</p>
-                </div>
-                <div className="timeline-item">
-                  <span className="timeline-date">{t.resume.internship.date}</span>
-                  <h4>{t.resume.internship.title}</h4>
-                  <p>{t.resume.internship.description}</p>
-                </div>
-                <div className="timeline-item">
-                  <span className="timeline-date">{t.resume.projects.date}</span>
-                  <h4>{t.resume.projects.title}</h4>
-                  <p>{t.resume.projects.description}</p>
-                </div>
-              </div>
+              <ExperienceTimeline />
             </div>
           </SpaceSection>
 
-          {/* PROJETOS — carrossel horizontal de MacBooks */}
-          <section id="portfolio" className="portfolio-space" ref={carouselRef}>
-            <div className="portfolio-carousel-inner">
-              <div className="portfolio-carousel-header">
-                <p className="eyebrow">{t.projects.eyebrow}</p>
-                <h3 className="section-title">{t.projects.title}</h3>
-              </div>
-              <div className="portfolio-carousel-viewport">
-                <div className="carousel-track" ref={trackRef}>
-                  {projects.map((project, index) => (
-                    <div
-                      key={project.id}
-                      className={`macbook-card ${index === activeProject ? 'active' : ''}`}
-                    >
-                      <a
-                        href={project.visitUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="macbook-link"
-                        aria-label={`${t.projects.visitAria} ${project.name}`}
-                        onPointerDown={handleMockPointerDown}
-                        onClick={handleMockClick}
-                      >
-                        <div className="macbook-frame">
-                          <div className="macbook-camera"></div>
-                          <div className="macbook-screen">
-                            <img src={project.image} alt={project.name} />
-                          </div>
-                        </div>
-                        <div className="macbook-base">
-                          <div className="macbook-hinge"></div>
-                        </div>
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          {/* PROJETOS — galeria editorial */}
+          <section
+            id="portfolio"
+            className="portfolio-space"
+            ref={portfolioRef}
+            aria-labelledby="portfolio-title"
+          >
+            <div className="portfolio-heading">
+              <h3 id="portfolio-title">{t.projects.title}<sup>({String(projects.length).padStart(2, '0')})</sup></h3>
+            </div>
 
-              <div className="project-detail">
-                <span className="project-counter">
-                  {String(activeProject + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
-                </span>
-                <h4>{currentProject.name}</h4>
-                <p>{currentProject.description}</p>
-                <div className="tech-row">
-                  {currentProject.technologies.slice(0, 6).map((tech) => (
-                    <span key={tech}>{tech}</span>
-                  ))}
-                </div>
-              </div>
+            <div className="projects-gallery">
+              {projects.map((project, index) => (
+                <article key={project.id} className="project-card">
+                  <a
+                    href={project.visitUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="project-link"
+                    aria-label={`${t.projects.visitAria} ${project.name}`}
+                  >
+                    <div className="project-image">
+                      <div className="project-image-motion">
+                        <img
+                          src={project.image}
+                          alt={project.name}
+                          loading="lazy"
+                          decoding="async"
+                          width="1600"
+                          height="1000"
+                        />
+                      </div>
+                    </div>
+                    <div className="project-caption">
+                      <h4>{project.name}</h4>
+                      <span className="project-indicator" aria-hidden="true">
+                        <ArrowUpRight size={16} strokeWidth={1.5} />
+                      </span>
+                    </div>
+                  </a>
+                  <div className="project-meta">
+                    <span>{project.category}</span>
+                    <span>{String(index + 1).padStart(2, '0')}</span>
+                  </div>
+                  <p className="project-description">{project.description}</p>
+                  <ul className="project-technologies" aria-label={language === 'pt' ? 'Tecnologias' : 'Technologies'}>
+                    {project.technologies.map((tech) => <li key={tech}>{tech}</li>)}
+                  </ul>
+                </article>
+              ))}
             </div>
           </section>
 
           {/* SKILLS */}
           <SpaceSection id="skills" className="skills-space">
             <div className="center-stage">
-              <p className="eyebrow">{t.skills.eyebrow}</p>
               <h3 className="section-title">{t.skills.title}</h3>
 
               <div className="skills-list detailed">
@@ -342,7 +199,6 @@ function App() {
           {/* CONTACTO */}
           <SpaceSection id="contactar" className="contact-space">
             <div className="center-stage narrow">
-              <p className="eyebrow">{t.contact.eyebrow}</p>
               <h3 className="section-title">{t.contact.title}</h3>
 
               <div className="contact-info">

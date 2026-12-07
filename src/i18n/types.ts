@@ -86,10 +86,4 @@ export interface Translations {
   footer: {
     rights: string;
   };
-  warp: {
-    singularity: string;
-    warping: string;
-    destination: string;
-    emerging: string;
-  };
 }

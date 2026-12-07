@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -15,25 +15,24 @@ export function SpaceSection({ id, className = '', children, marker }: SpaceSect
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const section = sectionRef.current;
     const content = contentRef.current;
     if (!section || !content) return;
 
-    const ctx = gsap.context(() => {
+    const media = gsap.matchMedia();
+    media.add('(prefers-reduced-motion: no-preference)', () => {
       gsap.fromTo(
         content,
-        { opacity: 0, y: 140, scale: 0.88, filter: 'blur(12px)' },
+        { opacity: 0, y: 64 },
         {
           opacity: 1,
           y: 0,
-          scale: 1,
-          filter: 'blur(0px)',
           ease: 'power2.out',
           scrollTrigger: {
             trigger: section,
-            start: 'top 75%',
-            end: 'top 35%',
+            start: id === 'inicio' ? 'top bottom' : 'top 85%',
+            end: id === 'inicio' ? 'top top' : 'top 35%',
             scrub: 0.6,
           },
         }
@@ -59,8 +58,8 @@ export function SpaceSection({ id, className = '', children, marker }: SpaceSect
       }
     }, section);
 
-    return () => ctx.revert();
-  }, []);
+    return () => media.revert();
+  }, [id]);
 
   return (
     <section ref={sectionRef} id={id} className={`space-section ${className}`}>
